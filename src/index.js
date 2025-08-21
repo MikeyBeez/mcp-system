@@ -212,6 +212,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           properties: {},
         },
       },
+      {
+        name: 'help',
+        description: 'Get comprehensive documentation for all system functions',
+        inputSchema: {
+          type: 'object',
+          properties: {}
+        }
+      }
     ],
   };
 });
@@ -435,6 +443,140 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             type: 'text',
             text: JSON.stringify(info, null, 2),
           }],
+        };
+      }
+
+      case 'help': {
+        const helpText = `
+# ⚙️ System MCP Server - System Automation and Control
+
+## Purpose
+System automation and control for Claude - execute commands, manage processes, get system information, and more.
+
+## Available Tools
+
+### Command Execution
+
+#### system_exec
+Execute a system command:
+- **command**: Command to execute
+- **cwd**: Working directory (optional)
+- **env**: Environment variables (optional)
+- Returns stdout, stderr, and exit code
+
+### System Information
+
+#### system_info
+Get system information:
+- **type**: Type of information (all | cpu | memory | disk | network | os, default: all)
+- Returns comprehensive system details
+
+#### network_info
+Get network interface information:
+- No parameters required
+- Returns all network interfaces with addresses
+
+#### disk_usage
+Get disk usage information:
+- **path**: Path to check (default: /)
+- Returns disk space usage for specified path
+
+### Process Management
+
+#### process_list
+List running processes:
+- **filter**: Filter processes by name (optional)
+- **limit**: Maximum processes to return (default: 50)
+- Returns process information including PID, name, CPU, memory
+
+#### process_kill
+Kill a process by PID:
+- **pid**: Process ID to kill
+- **signal**: Signal to send (default: SIGTERM)
+- Terminates the specified process
+
+### Environment Management
+
+#### env_get
+Get environment variables:
+- **variable**: Specific variable to get (optional, returns all if not specified)
+- Returns environment variable values
+
+#### env_set
+Set an environment variable for the current process:
+- **variable**: Variable name
+- **value**: Variable value
+- Sets environment variable for current session
+
+### Service and Network
+
+#### service_status
+Check status of a system service (macOS/Linux):
+- **service**: Service name
+- Returns service status information
+
+#### port_check
+Check if a port is in use:
+- **port**: Port number to check
+- **host**: Host to check (default: localhost)
+- Returns whether port is occupied
+
+## Common Workflows
+
+### System Monitoring
+1. system_info - get overall system status
+2. process_list - see running processes
+3. disk_usage - check disk space
+4. network_info - review network configuration
+
+### Process Management
+1. process_list - find target process
+2. process_kill - terminate problematic processes
+3. service_status - check service health
+
+### Development Support
+1. port_check - verify port availability
+2. env_get - check environment configuration
+3. system_exec - run build/test commands
+4. env_set - configure runtime environment
+
+### System Administration
+1. system_exec - run administrative commands
+2. service_status - monitor system services
+3. disk_usage - track storage usage
+4. process_list - monitor system load
+
+## Security Considerations
+
+### Command Execution
+- system_exec runs with Claude's permissions
+- Validate commands before execution
+- Be cautious with user-provided input
+- Consider using specific tools over general exec when possible
+
+### Process Management
+- process_kill can terminate any accessible process
+- Verify PID before killing processes
+- Use appropriate signals (SIGTERM vs SIGKILL)
+
+### Environment Variables
+- env_set only affects current process
+- Changes don't persist across restarts
+- Be careful with sensitive environment data
+
+## Error Handling
+- Comprehensive error reporting for failed operations
+- Clear messages for permission issues
+- Graceful handling of non-existent processes/services
+- Detailed feedback on command execution results
+
+The system server provides powerful automation capabilities with appropriate safeguards and detailed error reporting.
+`;
+        return {
+          content: [{
+            type: 'text',
+            text: helpText
+          }]
         };
       }
 
