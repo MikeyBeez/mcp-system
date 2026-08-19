@@ -13,6 +13,20 @@ const path = require('path');
 
 const execAsync = promisify(exec);
 
+// Phase 4: best-effort ledger logging (enforcement-via-detection).
+// ledger_log.mjs is ESM and this file is CommonJS, so it loads via async import().
+// Optional — if the helper is missing or broken the server still runs, logging off.
+let noteCall = () => {};
+try {
+  const { pathToFileURL } = require('url');
+  const _ledgerUrl = pathToFileURL(path.resolve(__dirname, '../../harness/ledger_log.mjs')).href;
+  import(_ledgerUrl)
+    .then((m) => { noteCall = m.noteCall; })
+    .catch((e) => { console.error('[mcp-system] ledger logging disabled:', e.message); });
+} catch (e) {
+  console.error('[mcp-system] ledger logging disabled:', e.message);
+}
+
 const server = new Server(
   {
     name: 'mcp-system',
@@ -224,7 +238,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
   };
 });
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+async function dispatchTool(request) {
   const { name, arguments: args } = request.params;
 
   try {
@@ -592,6 +606,16 @@ The system server provides powerful automation capabilities with appropriate saf
       isError: true,
     };
   }
+}
+
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const { name, arguments: args } = request.params;
+  const result = await dispatchTool(request);
+  // Best-effort: logging must never break a real tool call.
+  try {
+    noteCall('system', name, args || {}, result && result.isError ? 'failure' : 'success');
+  } catch { /* swallow */ }
+  return result;
 });
 
 // Start the server
