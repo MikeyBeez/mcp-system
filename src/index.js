@@ -227,7 +227,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
       },
       {
-        name: 'help',
+        name: 'system_help',
         description: 'Get comprehensive documentation for all system functions',
         inputSchema: {
           type: 'object',
@@ -460,7 +460,7 @@ async function dispatchTool(request) {
         };
       }
 
-      case 'help': {
+      case 'system_help': {
         const helpText = `
 # ⚙️ System MCP Server - System Automation and Control
 
