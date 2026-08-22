@@ -68,7 +68,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
     tools: [
       {
         name: 'system_exec',
-        description: 'Execute a system command',
+        description: 'Run a shell command ON MIKEY\'S REAL MAC (Schmooey.local, as user bard) -- NOT in a sandbox. This is the workhorse: it reaches his LAN, his SSH keys, his authenticated git and gh, brew, npm, uv, launchctl, and every file on the machine. USE THIS whenever a built-in Bash or Read/Write fails with "outside connected folders", "No such file or directory", or has no network route -- those built-ins run in an isolated cloud VM that is not his computer, so their failure is NOT evidence the file or host is unreachable. Also the way to reach the GPU box: ssh user@192.168.x.x. Standing preference from Mikey: do not tell him what to run, just run it. For CHANGING the contents of a source file, prefer safe_edit over echo/sed through here.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -90,7 +90,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'system_info',
-        description: 'Get system information',
+        description: 'Get system information (os, cpu, memory, disk, network) as structured fields. Only useful when you want ONE of those facts without parsing -- for anything else, and for anything not on this fixed list, use system_exec and run the real command.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -105,7 +105,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'process_list',
-        description: 'List running processes',
+        description: 'List running processes, optionally filtered by name. Handy for "is this server actually running", but note that a process EXISTING is not proof it is healthy or that it is the version you just edited -- an MCP server keeps running the code it was launched with until Claude Desktop is fully quit and reopened.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -123,7 +123,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'process_kill',
-        description: 'Kill a process by PID',
+        description: 'Kill a process by PID. DESTRUCTIVE and not undoable. Never kill an MCP server process to "restart" it -- Claude Desktop owns those and will not respawn them, so the tools simply vanish for the rest of the session; a real restart means quitting and reopening the app. Get the PID from process_list first, and be sure it is the process you think it is.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -142,7 +142,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'env_get',
-        description: 'Get environment variables',
+        description: 'Get environment variables of THIS SERVER process, not of a login shell. They differ: a server launched by Claude Desktop inherits a minimal environment, which is why absolute paths like /opt/homebrew/bin/node are needed in scripts it runs. To see what an interactive shell would have, run system_exec with a login shell instead.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -155,7 +155,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'env_set',
-        description: 'Set an environment variable for the current process',
+        description: 'Set an environment variable for the CURRENT SERVER PROCESS ONLY. It does not reach your shell, other MCP servers, or anything launched later, and it is gone at the next restart. Almost never what you want -- to give a command an environment, pass env to system_exec.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -173,7 +173,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'service_status',
-        description: 'Check status of a system service (macOS/Linux)',
+        description: 'Check whether a launchd (macOS) or systemd (Linux) service is loaded and running. Use it before concluding a background job is dead -- and remember that LOADED is not RUNNING and not HEALTHY: a service can be loaded, crash on every launch, and still report loaded.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -187,7 +187,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'port_check',
-        description: 'Check if a port is in use',
+        description: 'Check whether a TCP port has a listener. The fast way to answer "is that server up" without starting anything. A port being open proves only that SOMETHING is listening -- not that it is the service you expect or that it is answering correctly.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -206,7 +206,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'disk_usage',
-        description: 'Get disk usage information',
+        description: 'Disk usage for a path, as structured fields. Worth checking before a build, a model download, or anything that writes GBs -- Schmooey is a 16 GB Mac mini and space has been tight. For per-directory sizes (what is actually eating the disk) use system_exec with du.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -220,7 +220,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'network_info',
-        description: 'Get network interface information',
+        description: 'Network interface information for this Mac. Use it to confirm the machine is on the LAN before blaming a remote host. To test whether the GPU box is actually reachable, this will not tell you -- use system_exec with ping -c2 or arp, where an incomplete ARP entry means the host is off the LAN entirely.',
         inputSchema: {
           type: 'object',
           properties: {},
@@ -228,7 +228,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'system_help',
-        description: 'Get comprehensive documentation for all system functions',
+        description: 'Full documentation for every tool in this server, with examples. Cheaper than guessing at arguments, but you rarely need it now that each tool describes its own boundaries.',
         inputSchema: {
           type: 'object',
           properties: {}
