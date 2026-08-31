@@ -63,9 +63,32 @@ async function executeCommand(command, options = {}) {
 }
 
 // Tool handlers
+// WHAT THIS SERVER ADVERTISES (2026-08-30).
+//
+// Measured over the ledger's whole history: system_exec had 2,542 calls and
+// system_info had 1. The other nine tools -- process_list, process_kill,
+// env_get, env_set, service_status, port_check, disk_usage, network_info,
+// system_help -- had ZERO, ever. They are not rare-but-needed. They are
+// REDUNDANT: ps, kill, env, launchctl, lsof, df and uname all run through the
+// shell that is already the most-used tool in the system, and that is in fact
+// how every one of those jobs got done.
+//
+// A tool schema is paid for in the context window on EVERY turn of EVERY
+// session whether or not anyone calls it, and a longer menu measurably hurts
+// selection as well -- the model does not reach for a tool merely because it is
+// on the list. So the menu shrinks to the one tool that does the work.
+//
+// The HANDLERS ARE UNTOUCHED. Only the advertised schema changes, which is the
+// same reversible pattern as the EDIT_LINE / EDIT_SURFACE / READINESS_TOOL
+// gates in the SWE harness: set SYSTEM_ALL_TOOLS=1 to get the full menu back
+// with no code change.
+const WITHHELD_TOOLS = new Set([
+  'process_list', 'process_kill', 'env_get', 'env_set', 'service_status',
+  'port_check', 'disk_usage', 'network_info', 'system_info', 'system_help',
+]);
+
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
+  const ALL_TOOLS = [
       {
         name: 'system_exec',
         description: 'Run a shell command ON MIKEY\'S REAL MAC (Schmooey.local, as user bard) -- NOT in a sandbox. This is the workhorse: it reaches his LAN, his SSH keys, his authenticated git and gh, brew, npm, uv, launchctl, and every file on the machine. USE THIS whenever a built-in Bash or Read/Write fails with "outside connected folders", "No such file or directory", or has no network route -- those built-ins run in an isolated cloud VM that is not his computer, so their failure is NOT evidence the file or host is unreachable. Also the way to reach the GPU box: ssh user@192.168.x.x. Standing preference from Mikey: do not tell him what to run, just run it. For CHANGING the contents of a source file, prefer safe_edit over echo/sed through here.',
@@ -234,7 +257,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           properties: {}
         }
       }
-    ],
+  ];
+  return {
+    tools: process.env.SYSTEM_ALL_TOOLS === '1'
+      ? ALL_TOOLS
+      : ALL_TOOLS.filter((t) => !WITHHELD_TOOLS.has(t.name)),
   };
 });
 
